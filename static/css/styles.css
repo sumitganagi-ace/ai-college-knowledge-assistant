@@ -1016,3 +1016,32 @@ code {
     grid-template-columns: 1fr;
   }
 }
+
+/* Grounded RAG Answer Formatting & Guardrail Badges */
+.badge-unverified {
+  font-size: 0.7rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.16);
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.answer-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.citation-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.citation-strip .citation-pill {
+  margin-left: 0;
+}

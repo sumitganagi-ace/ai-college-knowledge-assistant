@@ -143,8 +143,22 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Phase 1 Chat Preview handler
-  const appendMessage = (role, text, citation = null) => {
+  // Grounded RAG Chat Handler (Phase 3)
+  const renderCitationPill = (cit) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "citation-pill";
+    btn.textContent = `[${cit.source}, Page ${cit.page}]`;
+    btn.dataset.source = cit.source;
+    btn.dataset.page = String(cit.page);
+    btn.dataset.dept = cit.department || "GENERAL";
+    btn.dataset.sem = cit.semester || "all";
+    btn.dataset.snippet = cit.snippet || "";
+    btn.title = cit.score !== undefined ? `Relevance: ${Math.round(cit.score * 100)}%` : "Inspect source";
+    return btn;
+  };
+
+  const appendRagMessage = ({ role, text, grounded = true, confidence = 0, citations = [] }) => {
     const wrapper = document.createElement("div");
     wrapper.className = `message ${role}`;
 
@@ -157,29 +171,35 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const meta = document.createElement("div");
     meta.className = "message-meta";
-    meta.innerHTML =
-      role === "user"
-        ? `<span class="sender">Student</span>`
-        : `<span class="sender">ScholarRAG Assistant</span><span class="badge-grounded">Phase 1 Preview</span>`;
-
-    const p = document.createElement("p");
-    p.textContent = text;
-
-    if (citation) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "citation-pill";
-      btn.textContent = `[${citation.source}, Page ${citation.page}]`;
-      btn.dataset.source = citation.source;
-      btn.dataset.page = citation.page;
-      btn.dataset.dept = citation.dept;
-      btn.dataset.sem = citation.sem;
-      btn.dataset.snippet = citation.snippet;
-      p.appendChild(btn);
+    if (role === "user") {
+      meta.innerHTML = '<span class="sender">Student</span>';
+    } else if (grounded) {
+      const confPct = Math.round(confidence * 100);
+      meta.innerHTML = `<span class="sender">ScholarRAG Assistant</span><span class="badge-grounded">Grounded · ${confPct}% match</span>`;
+    } else {
+      meta.innerHTML = '<span class="sender">ScholarRAG Assistant</span><span class="badge-unverified">No Verified Match</span>';
     }
 
+    const content = document.createElement("div");
+    content.className = "answer-lines";
+
+    const lines = String(text).split("\n").filter((l) => l.trim().length > 0);
+    lines.forEach((line) => {
+      const p = document.createElement("p");
+      p.textContent = line;
+      content.appendChild(p);
+    });
+
     body.appendChild(meta);
-    body.appendChild(p);
+    body.appendChild(content);
+
+    if (citations.length > 0) {
+      const strip = document.createElement("div");
+      strip.className = "citation-strip";
+      citations.forEach((cit) => strip.appendChild(renderCitationPill(cit)));
+      body.appendChild(strip);
+    }
+
     wrapper.appendChild(avatar);
     wrapper.appendChild(body);
     chatMessages.appendChild(wrapper);
@@ -191,29 +211,59 @@ document.addEventListener("DOMContentLoaded", () => {
     chatMessages.scrollTop = chatMessages.scrollHeight;
   };
 
-  chatForm?.addEventListener("submit", (event) => {
+  chatForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const question = chatInput.value.trim();
     if (!question) return;
 
-    appendMessage("user", question);
+    appendRagMessage({ role: "user", text: question });
     chatInput.value = "";
-    queryCount += 1;
-    document.getElementById("kpiQueryCount").textContent = String(queryCount);
+    const sendBtn = document.getElementById("sendChatBtn");
+    if (sendBtn) sendBtn.disabled = true;
 
-    const scope = activeScopeLabel.textContent;
-    appendMessage(
-      "assistant",
-      `Query received under scope (${scope}). Vector retrieval and strict LLM grounding connect in Phase 3; meanwhile, inspect the staged sample document via the citation pill.`,
-      {
-        source: "campus_quick_reference.md",
-        page: "1",
-        dept: departmentFilter.value.toUpperCase(),
-        sem: semesterFilter.value,
-        snippet:
-          "Credit & Grading Scale (10-Point CBCS): O = 10 pts (90–100%), A+ = 9 pts (80–89%), A = 8 pts (70–79%), B+ = 7 pts (60–69%), P = 4 pts (40–49%).",
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question,
+          department: departmentFilter?.value || "all",
+          semester: semesterFilter?.value || "all",
+          top_k: 4,
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      queryCount += 1;
+      document.getElementById("kpiQueryCount").textContent = String(queryCount);
+
+      appendRagMessage({
+        role: "assistant",
+        text: data.answer,
+        grounded: data.grounded,
+        confidence: data.confidence,
+        citations: data.citations || [],
+      });
+
+      if (data.citations && data.citations.length > 0) {
+        const topCit = data.citations[0];
+        document.getElementById("drawerSourceName").textContent = topCit.source;
+        document.getElementById("drawerPageTag").textContent = `Page ${topCit.page}`;
+        document.getElementById("drawerDeptTag").textContent = topCit.department;
+        document.getElementById("drawerSemTag").textContent = `Sem: ${topCit.semester}`;
+        document.getElementById("drawerSnippet").textContent = topCit.snippet;
       }
-    );
+    } catch (err) {
+      appendRagMessage({
+        role: "assistant",
+        text: `Unable to reach /api/chat (${err.message}).`,
+        grounded: false,
+      });
+    } finally {
+      if (sendBtn) sendBtn.disabled = false;
+      chatInput.focus();
+    }
   });
 
   // Knowledge Base Manager (Phase 2)

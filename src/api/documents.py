@@ -103,6 +103,10 @@ async def upload_document(
             target_path.unlink()
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    from src.api.chat import get_rag_engine
+
+    get_rag_engine().refresh_index()
+
     return UploadResponse(
         message=f"Indexed '{record.filename}' into {record.chunk_count} chunks.",
         document=record,
@@ -128,6 +132,9 @@ async def reindex_raw_documents() -> ReindexResponse:
     """Force re-indexing of all supported files under data/raw/."""
     service = get_ingestion_service()
     refreshed = service.ingest_raw_directory(force=True)
+    from src.api.chat import get_rag_engine
+
+    get_rag_engine().refresh_index()
     summary = service.list_documents()
     return ReindexResponse(
         indexed_count=len(refreshed),
