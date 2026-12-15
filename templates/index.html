@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ app_name }} — Academic RAG Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-header">
+        <div class="brand-mark">
+          <div class="brand-icon" aria-hidden="true">
+            <i data-lucide="graduation-cap"></i>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">ScholarRAG</span>
+            <span class="brand-sub">College Knowledge AI</span>
+          </div>
+        </div>
+        <button class="icon-btn mobile-only" id="closeSidebarBtn" aria-label="Close navigation">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <span class="nav-section-label">Workspace</span>
+        <button class="nav-item active" data-view="chat" type="button">
+          <i data-lucide="message-square-text"></i>
+          <span>Chat Assistant</span>
+        </button>
+        <button class="nav-item" data-view="knowledge" type="button">
+          <i data-lucide="database"></i>
+          <span>Knowledge Base Manager</span>
+        </button>
+        <button class="nav-item" data-view="tools" type="button">
+          <i data-lucide="calculator"></i>
+          <span>Academic Calculators &amp; Tools</span>
+        </button>
+        <button class="nav-item" data-view="analytics" type="button">
+          <i data-lucide="bar-chart-3"></i>
+          <span>Analytics &amp; Logs</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="phase-card">
+          <div class="phase-card-row">
+            <span class="status-dot" id="sidebarHealthDot"></span>
+            <span class="phase-label">System Status</span>
+            <span class="phase-badge">Phase 1</span>
+          </div>
+          <p class="phase-caption" id="sidebarHealthText">Checking FastAPI backend...</p>
+        </div>
+        <div class="version-line">
+          <span>v{{ app_version }}</span>
+          <span>Local RAG Ready</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <!-- Top Header Bar -->
+      <header class="top-header">
+        <div class="header-left">
+          <button class="icon-btn mobile-only" id="openSidebarBtn" aria-label="Open navigation">
+            <i data-lucide="menu"></i>
+          </button>
+          <div>
+            <h1 class="page-title" id="pageTitle">Chat Assistant</h1>
+            <p class="page-subtitle" id="pageSubtitle">Ask grounded questions across college syllabi, exam schedules, and regulations.</p>
+          </div>
+        </div>
+
+        <div class="header-controls">
+          <div class="filter-group">
+            <label class="filter-label" for="departmentFilter">Dept</label>
+            <select id="departmentFilter" class="select-control">
+              <option value="all">All Departments</option>
+              <option value="AIML">CSE / AI &amp; ML</option>
+              <option value="CSE">Computer Science</option>
+              <option value="ECE">Electronics &amp; Comm.</option>
+              <option value="MECH">Mechanical Engg.</option>
+              <option value="GENERAL">Academic Regulations</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label" for="semesterFilter">Sem</label>
+            <select id="semesterFilter" class="select-control">
+              <option value="all">All Semesters</option>
+              <option value="1">Semester 1</option>
+              <option value="2">Semester 2</option>
+              <option value="3">Semester 3</option>
+              <option value="4">Semester 4</option>
+              <option value="5">Semester 5</option>
+              <option value="6">Semester 6</option>
+              <option value="7">Semester 7</option>
+              <option value="8">Semester 8</option>
+            </select>
+          </div>
+
+          <button class="icon-btn" id="themeToggleBtn" title="Toggle Dark/Light Theme" aria-label="Toggle theme">
+            <i data-lucide="sun" id="themeIcon"></i>
+          </button>
+
+          <button class="btn-outline" id="toggleDrawerBtn" type="button">
+            <i data-lucide="panel-right"></i>
+            <span>Citations</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- KPI Summary Cards -->
+      <section class="kpi-grid" aria-label="Academic Knowledge Metrics">
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Raw Documents</span>
+            <span class="kpi-icon kpi-indigo"><i data-lucide="file-text"></i></span>
+          </div>
+          <div class="kpi-value" id="kpiDocCount">—</div>
+          <div class="kpi-meta">Available in <code>data/raw/</code></div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Indexed Chunks</span>
+            <span class="kpi-icon kpi-cyan"><i data-lucide="layers"></i></span>
+          </div>
+          <div class="kpi-value" id="kpiChunkCount">0</div>
+          <div class="kpi-meta">Ingestion pipeline activates in Phase 2</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Grounded Queries</span>
+            <span class="kpi-icon kpi-emerald"><i data-lucide="sparkles"></i></span>
+          </div>
+          <div class="kpi-value" id="kpiQueryCount">0</div>
+          <div class="kpi-meta">Strict citation mode ready</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Backend Health</span>
+            <span class="kpi-icon kpi-amber"><i data-lucide="activity"></i></span>
+          </div>
+          <div class="kpi-value" id="kpiHealthStatus">Checking...</div>
+          <div class="kpi-meta" id="kpiHealthMeta">GET /api/health</div>
+        </article>
+      </section>
+
+      <!-- Workspace Views -->
+      <main class="workspace-content">
+        <!-- View 1: Chat Assistant -->
+        <section class="view-panel active" id="view-chat">
+          <div class="chat-card">
+            <div class="chat-messages" id="chatMessages">
+              <div class="welcome-banner">
+                <div class="welcome-badge">
+                  <i data-lucide="shield-check"></i>
+                  <span>Grounded Academic RAG Shell · Phase 1</span>
+                </div>
+                <h2>Welcome to {{ app_name }}</h2>
+                <p>
+                  Ask questions scoped by <strong>Department</strong> and <strong>Semester</strong>.
+                  Click any citation pill below to preview the exact source snippet in the right-hand drawer.
+                </p>
+                <div class="prompt-chips">
+                  <button class="prompt-chip" type="button" data-prompt="What is the minimum attendance requirement for End-Semester exams?">
+                    Minimum attendance policy for End-Sem?
+                  </button>
+                  <button class="prompt-chip" type="button" data-prompt="Explain the 10-point CBCS grading scale and pass criteria.">
+                    10-point CBCS grading scale?
+                  </button>
+                  <button class="prompt-chip" type="button" data-prompt="Where is the Examination Controller office located?">
+                    Examination Controller contact &amp; room?
+                  </button>
+                </div>
+              </div>
+
+              <!-- Sample Grounded Assistant Message -->
+              <div class="message assistant">
+                <div class="message-avatar">
+                  <i data-lucide="bot"></i>
+                </div>
+                <div class="message-body">
+                  <div class="message-meta">
+                    <span class="sender">ScholarRAG Assistant</span>
+                    <span class="badge-grounded">Preview Citation</span>
+                  </div>
+                  <p>
+                    Per college academic regulations, students must maintain at least <strong>75% attendance</strong> per course to appear for End-Semester Examinations (65%–74% requires medical condonation).
+                    <button
+                      class="citation-pill"
+                      type="button"
+                      data-source="campus_quick_reference.md"
+                      data-page="1"
+                      data-dept="GENERAL"
+                      data-sem="All"
+                      data-snippet="Minimum Attendance Requirement: 75% per course to appear for End-Semester Examinations (65%–74% requires condonation with medical documentation; 85%+ eligible for academic distinction tracking)."
+                    >
+                      [campus_quick_reference.md, Page 1]
+                    </button>
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <form class="chat-composer" id="chatForm">
+              <div class="composer-box">
+                <input
+                  type="text"
+                  id="chatInput"
+                  placeholder="Ask about regulations, syllabus, exam dates, or faculty directories..."
+                  autocomplete="off"
+                />
+                <button class="btn-primary" type="submit" id="sendChatBtn">
+                  <span>Send</span>
+                  <i data-lucide="send"></i>
+                </button>
+              </div>
+              <div class="composer-hint">
+                <span>Active Scope: <strong id="activeScopeLabel">All Departments · All Semesters</strong></span>
+                <span>Phase 1 Shell · Full vector RAG connects in Phase 3</span>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- View 2: Knowledge Base Manager -->
+        <section class="view-panel" id="view-knowledge">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2>Knowledge Base Manager</h2>
+                <p>Upload PDF, TXT, or Markdown college documents with department, category, and semester tags.</p>
+              </div>
+              <span class="phase-tag">Activates in Phase 2</span>
+            </div>
+            <div class="upload-dropzone">
+              <i data-lucide="upload-cloud"></i>
+              <h3>Document Ingestion Pipeline Ready</h3>
+              <p>In Phase 2, PyMuPDF (`fitz`) and overlapping chunking will index uploaded files directly into vector storage.</p>
+              <button class="btn-outline" type="button" disabled>Upload Endpoint: POST /api/documents/upload (Phase 2)</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Document</th>
+                    <th>Department</th>
+                    <th>Semester</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>campus_quick_reference.md</code></td>
+                    <td>GENERAL</td>
+                    <td>All</td>
+                    <td><span class="pill pill-ready">Staged in data/raw/</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 3: Academic Calculators & Tools -->
+        <section class="view-panel" id="view-tools">
+          <div class="tools-grid">
+            <article class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2>SGPA / CGPA Calculator</h2>
+                  <p>Credit-weighted 10-point CBCS GPA &amp; percentage conversion.</p>
+                </div>
+                <span class="phase-tag">Phase 4</span>
+              </div>
+              <p class="muted-copy">Configure course credits and letter grades (O, A+, A, B+, B, C, P, F) to compute exact SGPA and equivalent percentage.</p>
+            </article>
+
+            <article class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2>Attendance Eligibility Tracker</h2>
+                  <p>75% mandatory &amp; 85% distinction threshold planner.</p>
+                </div>
+                <span class="phase-tag">Phase 4</span>
+              </div>
+              <p class="muted-copy">Calculate how many consecutive classes you must attend—or can safely miss—without dropping below institutional thresholds.</p>
+            </article>
+
+            <article class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2>Exam &amp; Deadline Countdowns</h2>
+                  <p>Structured cards extracted from academic schedules.</p>
+                </div>
+                <span class="phase-tag">Phase 4</span>
+              </div>
+              <p class="muted-copy">Track upcoming mid-terms, lab submissions, and end-semester exam dates filtered by your department and semester.</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- View 4: Analytics & Logs -->
+        <section class="view-panel" id="view-analytics">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2>Analytics &amp; Retrieval Audit Logs</h2>
+                <p>Live telemetry for document coverage, query latency, and citation confidence scores.</p>
+              </div>
+              <span class="phase-tag">Phase 4</span>
+            </div>
+            <div class="empty-state">
+              <i data-lucide="bar-chart-2"></i>
+              <h3>Telemetry Ready</h3>
+              <p>Once RAG retrieval is active in Phases 3–4, query volume, confidence scores, and unanswered-query guardrails will stream here.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Right-Hand Citation & Document Preview Drawer -->
+    <aside class="citation-drawer" id="citationDrawer" aria-label="Citation and Document Preview">
+      <div class="drawer-header">
+        <div>
+          <span class="drawer-eyebrow">Source Grounding</span>
+          <h2>Citation Preview</h2>
+        </div>
+        <button class="icon-btn" id="closeDrawerBtn" aria-label="Close citation drawer">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="drawer-content" id="drawerContent">
+        <div class="citation-meta-card">
+          <div class="citation-title-row">
+            <i data-lucide="file-check-2"></i>
+            <strong id="drawerSourceName">campus_quick_reference.md</strong>
+          </div>
+          <div class="citation-tags">
+            <span class="meta-tag" id="drawerPageTag">Page 1</span>
+            <span class="meta-tag" id="drawerDeptTag">GENERAL</span>
+            <span class="meta-tag" id="drawerSemTag">Sem: All</span>
+          </div>
+        </div>
+
+        <div class="snippet-box">
+          <span class="snippet-label">Highlighted Excerpt</span>
+          <blockquote id="drawerSnippet">
+            Minimum Attendance Requirement: 75% per course to appear for End-Semester Examinations (65%–74% requires condonation with medical documentation; 85%+ eligible for academic distinction tracking).
+          </blockquote>
+        </div>
+
+        <div class="drawer-note">
+          <i data-lucide="info"></i>
+          <span>Click any <code>[Source, Page X]</code> citation badge in the chat stream to inspect its verified chunk and metadata here.</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
