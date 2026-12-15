@@ -48,6 +48,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const chatMessages = document.getElementById("chatMessages");
 
   let queryCount = 0;
+  let activeSessionId = localStorage.getItem("scholar_rag_session_id") || null;
+  const welcomeBannerTemplate = chatMessages?.querySelector(".welcome-banner")?.outerHTML || "";
 
   // Navigation switching
   navItems.forEach((btn) => {
@@ -211,6 +213,67 @@ document.addEventListener("DOMContentLoaded", () => {
     chatMessages.scrollTop = chatMessages.scrollHeight;
   };
 
+  const showTypingIndicator = () => {
+    const el = document.createElement("div");
+    el.className = "message assistant";
+    el.id = "typingIndicator";
+    el.innerHTML = `
+      <div class="message-avatar"><i data-lucide="bot"></i></div>
+      <div class="message-body">
+        <span class="typing-indicator">Searching indexed documents & verifying citations...</span>
+      </div>
+    `;
+    chatMessages.appendChild(el);
+    if (window.lucide) window.lucide.createIcons();
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  };
+
+  const removeTypingIndicator = () => {
+    document.getElementById("typingIndicator")?.remove();
+  };
+
+  const bindPromptChips = () => {
+    document.querySelectorAll(".prompt-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        chatInput.value = chip.dataset.prompt || "";
+        chatInput.focus();
+      });
+    });
+  };
+
+  const resetChatCanvas = () => {
+    chatMessages.innerHTML = welcomeBannerTemplate;
+    bindPromptChips();
+    if (window.lucide) window.lucide.createIcons();
+  };
+
+  // Textarea auto-grow + Enter to send / Shift+Enter for newline
+  chatInput?.addEventListener("input", () => {
+    chatInput.style.height = "auto";
+    chatInput.style.height = `${Math.min(chatInput.scrollHeight, 140)}px`;
+  });
+
+  chatInput?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      chatForm?.requestSubmit();
+    }
+  });
+
+  // Global keyboard shortcuts (Ctrl/Cmd+K to focus chat, Escape to close mobile drawers)
+  document.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      document.querySelector('.nav-item[data-view="chat"]')?.click();
+      chatInput?.focus();
+    } else if (event.key === "Escape") {
+      sidebar?.classList.remove("open");
+      if (window.innerWidth <= 1180) {
+        toggleDrawer(false);
+      }
+    }
+  });
+
   chatForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const question = chatInput.value.trim();
@@ -218,8 +281,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     appendRagMessage({ role: "user", text: question });
     chatInput.value = "";
+    chatInput.style.height = "auto";
     const sendBtn = document.getElementById("sendChatBtn");
     if (sendBtn) sendBtn.disabled = true;
+    showTypingIndicator();
 
     try {
       const res = await fetch("/api/chat", {
@@ -230,10 +295,17 @@ document.addEventListener("DOMContentLoaded", () => {
           department: departmentFilter?.value || "all",
           semester: semesterFilter?.value || "all",
           top_k: 4,
+          session_id: activeSessionId,
         }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
+      removeTypingIndicator();
+
+      if (data.session_id) {
+        activeSessionId = data.session_id;
+        localStorage.setItem("scholar_rag_session_id", activeSessionId);
+      }
 
       queryCount += 1;
       document.getElementById("kpiQueryCount").textContent = String(queryCount);
@@ -255,7 +327,9 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("drawerSnippet").textContent = topCit.snippet;
       }
       await loadAnalytics();
+      await loadSessions();
     } catch (err) {
+      removeTypingIndicator();
       appendRagMessage({
         role: "assistant",
         text: `Unable to reach /api/chat (${err.message}).`,
@@ -702,6 +776,109 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("refreshAnalyticsBtn")?.addEventListener("click", loadAnalytics);
 
+  // SQLite Session Persistence & Export Study Brief (Phase 5)
+  const sessionListEl = document.getElementById("sessionList");
+  const newChatBtn = document.getElementById("newChatBtn");
+  const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+  const exportBriefBtn = document.getElementById("exportBriefBtn");
+
+  const loadSessionMessages = async (sessionId) => {
+    try {
+      const res = await fetch(`/api/chat/sessions/${encodeURIComponent(sessionId)}`);
+      if (!res.ok) return false;
+      const detail = await res.json();
+      activeSessionId = detail.id;
+      localStorage.setItem("scholar_rag_session_id", activeSessionId);
+
+      resetChatCanvas();
+      detail.messages.forEach((msg) => {
+        appendRagMessage({
+          role: msg.role,
+          text: msg.content,
+          grounded: msg.grounded,
+          confidence: msg.confidence,
+          citations: msg.citations || [],
+        });
+      });
+      await loadSessions();
+      return true;
+    } catch (err) {
+      return false;
+    }
+  };
+
+  const loadSessions = async () => {
+    if (!sessionListEl) return;
+    try {
+      const res = await fetch("/api/chat/sessions");
+      if (!res.ok) return;
+      const sessions = await res.json();
+      if (!sessions.length) {
+        sessionListEl.innerHTML = '<p class="session-empty">No saved sessions yet.</p>';
+        return;
+      }
+
+      sessionListEl.innerHTML = sessions
+        .map(
+          (s) => `
+          <button
+            type="button"
+            class="session-item ${s.id === activeSessionId ? "active" : ""}"
+            data-session-id="${escapeHtml(s.id)}"
+            title="${escapeHtml(s.title)}"
+          >
+            <span class="session-title">${escapeHtml(s.title)}</span>
+            <span class="session-count">${s.message_count}</span>
+          </button>`
+        )
+        .join("");
+
+      sessionListEl.querySelectorAll(".session-item").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelector('.nav-item[data-view="chat"]')?.click();
+          loadSessionMessages(btn.dataset.sessionId);
+        });
+      });
+    } catch (err) {
+      // ignore transient error
+    }
+  };
+
+  newChatBtn?.addEventListener("click", async () => {
+    const res = await fetch("/api/chat/sessions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        department_scope: departmentFilter?.value || "all",
+        semester_scope: semesterFilter?.value || "all",
+      }),
+    });
+    if (res.ok) {
+      const created = await res.json();
+      activeSessionId = created.id;
+      localStorage.setItem("scholar_rag_session_id", activeSessionId);
+      resetChatCanvas();
+      document.querySelector('.nav-item[data-view="chat"]')?.click();
+      await loadSessions();
+      chatInput?.focus();
+    }
+  });
+
+  clearHistoryBtn?.addEventListener("click", async () => {
+    await fetch("/api/chat/sessions", { method: "DELETE" });
+    activeSessionId = null;
+    localStorage.removeItem("scholar_rag_session_id");
+    resetChatCanvas();
+    await loadSessions();
+  });
+
+  exportBriefBtn?.addEventListener("click", () => {
+    const targetUrl = activeSessionId
+      ? `/api/chat/export?session_id=${encodeURIComponent(activeSessionId)}`
+      : "/api/chat/export";
+    window.location.href = targetUrl;
+  });
+
   checkHealth();
   loadDocuments();
   computeSgpa();
@@ -709,4 +886,15 @@ document.addEventListener("DOMContentLoaded", () => {
   evaluateAttendanceUi();
   loadCountdowns();
   loadAnalytics();
+  if (activeSessionId) {
+    loadSessionMessages(activeSessionId).then((loaded) => {
+      if (!loaded) {
+        activeSessionId = null;
+        localStorage.removeItem("scholar_rag_session_id");
+        loadSessions();
+      }
+    });
+  } else {
+    loadSessions();
+  }
 });

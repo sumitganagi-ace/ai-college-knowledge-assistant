@@ -54,11 +54,13 @@ class ChatQueryRequest(BaseModel):
     department: str = Field(default="all")
     semester: str = Field(default="all")
     top_k: int = Field(default=4, ge=1, le=10)
+    session_id: str | None = Field(default=None)
 
 
 class ChatQueryResponse(BaseModel):
     """Response schema for grounded RAG answers and citations."""
 
+    session_id: str = ""
     question: str
     answer: str
     grounded: bool

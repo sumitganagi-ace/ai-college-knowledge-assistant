@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     embedding_model: str = "all-MiniLM-L6-v2"
     vector_store_dir: Path = BASE_DIR / "data" / "vectordb"
     raw_data_dir: Path = BASE_DIR / "data" / "raw"
+    database_path: Path = BASE_DIR / "data" / "assistant.db"
     templates_dir: Path = BASE_DIR / "templates"
     static_dir: Path = BASE_DIR / "static"
 

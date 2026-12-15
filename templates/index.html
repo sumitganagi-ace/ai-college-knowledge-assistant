@@ -47,6 +47,19 @@
           <i data-lucide="bar-chart-3"></i>
           <span>Analytics &amp; Logs</span>
         </button>
+
+        <div class="sessions-section">
+          <div class="sessions-header">
+            <span class="nav-section-label">Chat Sessions</span>
+            <div class="sessions-actions">
+              <button class="mini-icon-btn" id="newChatBtn" type="button" title="New Chat Session">+</button>
+              <button class="mini-icon-btn" id="clearHistoryBtn" type="button" title="Clear All History">🗑</button>
+            </div>
+          </div>
+          <div class="session-list" id="sessionList">
+            <p class="session-empty">No saved sessions yet.</p>
+          </div>
+        </div>
       </nav>
 
       <div class="sidebar-footer">
@@ -54,7 +67,7 @@
           <div class="phase-card-row">
             <span class="status-dot" id="sidebarHealthDot"></span>
             <span class="phase-label">System Status</span>
-            <span class="phase-badge" id="sidebarPhaseBadge">Phase 4</span>
+            <span class="phase-badge" id="sidebarPhaseBadge">Phase 5</span>
           </div>
           <p class="phase-caption" id="sidebarHealthText">Checking FastAPI backend...</p>
         </div>
@@ -109,6 +122,11 @@
 
           <button class="icon-btn" id="themeToggleBtn" title="Toggle Dark/Light Theme" aria-label="Toggle theme">
             <i data-lucide="sun" id="themeIcon"></i>
+          </button>
+
+          <button class="btn-outline" id="exportBriefBtn" type="button" title="Export active Q&A session as Markdown Study Brief">
+            <i data-lucide="download"></i>
+            <span>Export Brief</span>
           </button>
 
           <button class="btn-outline" id="toggleDrawerBtn" type="button">
@@ -166,7 +184,7 @@
               <div class="welcome-banner">
                 <div class="welcome-badge">
                   <i data-lucide="shield-check"></i>
-                  <span>Grounded Hybrid RAG · Phase 4</span>
+                  <span>Grounded Hybrid RAG · SQLite Persistence</span>
                 </div>
                 <h2>Welcome to {{ app_name }}</h2>
                 <p>
@@ -216,12 +234,12 @@
 
             <form class="chat-composer" id="chatForm">
               <div class="composer-box">
-                <input
-                  type="text"
+                <textarea
                   id="chatInput"
-                  placeholder="Ask about regulations, syllabus, exam dates, or faculty directories..."
+                  rows="1"
+                  placeholder="Ask about regulations, syllabus, exam dates... (Enter to send, Shift+Enter for newline, Ctrl+K to focus)"
                   autocomplete="off"
-                />
+                ></textarea>
                 <button class="btn-primary" type="submit" id="sendChatBtn">
                   <span>Send</span>
                   <i data-lucide="send"></i>
@@ -229,7 +247,7 @@
               </div>
               <div class="composer-hint">
                 <span>Active Scope: <strong id="activeScopeLabel">All Departments · All Semesters</strong></span>
-                <span>Hybrid Vector + BM25 Grounded Retrieval</span>
+                <span>Enter: Send · Shift+Enter: Newline · Ctrl+K: Focus</span>
               </div>
             </form>
           </div>
