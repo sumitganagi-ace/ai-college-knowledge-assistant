@@ -16,10 +16,12 @@ def test_health_endpoint_returns_ok() -> None:
     payload = response.json()
     assert payload["status"] == "ok"
     assert payload["app_name"] == "AI College Knowledge Assistant"
-    assert payload["phase"] == 1
+    assert payload["phase"] >= 2
     assert "timestamp" in payload
     assert isinstance(payload["raw_documents_count"], int)
-    assert payload["raw_documents_count"] >= 1
+    assert payload["raw_documents_count"] >= 4
+    assert payload["indexed_documents_count"] >= 4
+    assert payload["total_chunks_count"] >= 4
 
 
 def test_dashboard_html_renders() -> None:

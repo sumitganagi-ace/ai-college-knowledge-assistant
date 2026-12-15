@@ -5,6 +5,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from src.api.documents import router as documents_router
 from src.api.health import router as health_router
 from src.core.config import get_settings
 
@@ -27,6 +28,7 @@ def create_app() -> FastAPI:
     templates = Jinja2Templates(directory=str(settings.templates_dir))
 
     app.include_router(health_router)
+    app.include_router(documents_router)
 
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     async def dashboard(request: Request) -> HTMLResponse:

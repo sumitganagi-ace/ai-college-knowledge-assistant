@@ -110,8 +110,14 @@ document.addEventListener("DOMContentLoaded", () => {
     activeScopeLabel.textContent = `${deptText} · ${semText}`;
   };
 
-  departmentFilter?.addEventListener("change", updateScopeLabel);
-  semesterFilter?.addEventListener("change", updateScopeLabel);
+  departmentFilter?.addEventListener("change", () => {
+    updateScopeLabel();
+    loadDocuments();
+  });
+  semesterFilter?.addEventListener("change", () => {
+    updateScopeLabel();
+    loadDocuments();
+  });
 
   // Citation pill click -> populate Right-Hand Drawer
   const bindCitationClicks = (root = document) => {
@@ -210,12 +216,158 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   });
 
+  // Knowledge Base Manager (Phase 2)
+  const uploadForm = document.getElementById("uploadForm");
+  const uploadFileInput = document.getElementById("uploadFileInput");
+  const uploadFileLabel = document.getElementById("uploadFileLabel");
+  const uploadStatus = document.getElementById("uploadStatus");
+  const documentsTableBody = document.getElementById("documentsTableBody");
+  const reindexBtn = document.getElementById("reindexBtn");
+
+  uploadFileInput?.addEventListener("change", () => {
+    const file = uploadFileInput.files?.[0];
+    uploadFileLabel.textContent = file ? file.name : "Choose PDF, TXT, or Markdown file...";
+  });
+
+  const escapeHtml = (str) =>
+    String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  const inspectDocumentChunks = async (filename) => {
+    try {
+      const res = await fetch(`/api/documents/${encodeURIComponent(filename)}/chunks`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const first = data.chunks?.[0];
+      if (!first) return;
+
+      document.getElementById("drawerSourceName").textContent = `${filename} (${data.chunk_count} chunks)`;
+      document.getElementById("drawerPageTag").textContent = `Page ${first.page}`;
+      document.getElementById("drawerDeptTag").textContent = first.department;
+      document.getElementById("drawerSemTag").textContent = `Sem: ${first.semester}`;
+      document.getElementById("drawerSnippet").textContent = first.text;
+      toggleDrawer(true);
+    } catch (err) {
+      if (uploadStatus) {
+        uploadStatus.className = "upload-status error";
+        uploadStatus.textContent = `Could not load chunks for ${filename}.`;
+      }
+    }
+  };
+
+  const loadDocuments = async () => {
+    if (!documentsTableBody) return;
+    const dept = departmentFilter?.value || "all";
+    const sem = semesterFilter?.value || "all";
+    const params = new URLSearchParams({ department: dept, semester: sem });
+
+    try {
+      const res = await fetch(`/api/documents?${params.toString()}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      document.getElementById("kpiDocCount").textContent = String(data.total_documents);
+      document.getElementById("kpiChunkCount").textContent = String(data.total_chunks);
+
+      if (!data.documents.length) {
+        documentsTableBody.innerHTML =
+          '<tr><td colspan="7">No documents match the current Department/Semester filter.</td></tr>';
+        return;
+      }
+
+      documentsTableBody.innerHTML = data.documents
+        .map(
+          (doc) => `
+          <tr>
+            <td><code>${escapeHtml(doc.filename)}</code></td>
+            <td>${escapeHtml(doc.department)}</td>
+            <td>${escapeHtml(doc.category)}</td>
+            <td>${escapeHtml(doc.semester)}</td>
+            <td>${doc.page_count}</td>
+            <td><span class="pill pill-ready">${doc.chunk_count} chunks</span></td>
+            <td>
+              <button class="btn-outline btn-table inspect-doc-btn" type="button" data-filename="${escapeHtml(doc.filename)}">
+                Inspect
+              </button>
+            </td>
+          </tr>`
+        )
+        .join("");
+
+      documentsTableBody.querySelectorAll(".inspect-doc-btn").forEach((btn) => {
+        btn.addEventListener("click", () => inspectDocumentChunks(btn.dataset.filename));
+      });
+    } catch (err) {
+      documentsTableBody.innerHTML =
+        '<tr><td colspan="7">Failed to fetch indexed documents.</td></tr>';
+    }
+  };
+
+  uploadForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const file = uploadFileInput?.files?.[0];
+    if (!file) {
+      uploadStatus.className = "upload-status error";
+      uploadStatus.textContent = "Please choose a PDF, TXT, or Markdown file first.";
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("department", document.getElementById("uploadDepartment").value);
+    formData.append("category", document.getElementById("uploadCategory").value);
+    formData.append("semester", document.getElementById("uploadSemester").value);
+
+    uploadStatus.className = "upload-status";
+    uploadStatus.textContent = `Indexing ${file.name}...`;
+
+    try {
+      const res = await fetch("/api/documents/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const payload = await res.json();
+      if (!res.ok) throw new Error(payload.detail || `HTTP ${res.status}`);
+
+      uploadStatus.className = "upload-status success";
+      uploadStatus.textContent = payload.message;
+      uploadForm.reset();
+      uploadFileLabel.textContent = "Choose PDF, TXT, or Markdown file...";
+      await loadDocuments();
+      await checkHealth();
+    } catch (err) {
+      uploadStatus.className = "upload-status error";
+      uploadStatus.textContent = `Upload failed: ${err.message}`;
+    }
+  });
+
+  reindexBtn?.addEventListener("click", async () => {
+    uploadStatus.className = "upload-status";
+    uploadStatus.textContent = "Re-indexing data/raw/ directory...";
+    try {
+      const res = await fetch("/api/documents/reindex", { method: "POST" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const payload = await res.json();
+      uploadStatus.className = "upload-status success";
+      uploadStatus.textContent = `Re-indexed ${payload.indexed_count} file(s). Total chunks: ${payload.total_chunks}.`;
+      await loadDocuments();
+      await checkHealth();
+    } catch (err) {
+      uploadStatus.className = "upload-status error";
+      uploadStatus.textContent = `Re-index failed: ${err.message}`;
+    }
+  });
+
   // Live /api/health polling on boot
   const checkHealth = async () => {
     const dot = document.getElementById("sidebarHealthDot");
     const sideText = document.getElementById("sidebarHealthText");
     const kpiStatus = document.getElementById("kpiHealthStatus");
     const kpiDocs = document.getElementById("kpiDocCount");
+    const kpiChunks = document.getElementById("kpiChunkCount");
 
     try {
       const res = await fetch("/api/health");
@@ -225,7 +377,10 @@ document.addEventListener("DOMContentLoaded", () => {
       dot.classList.add("online");
       sideText.textContent = `FastAPI Online · v${data.version}`;
       kpiStatus.textContent = "Healthy";
-      kpiDocs.textContent = String(data.raw_documents_count);
+      kpiDocs.textContent = String(data.indexed_documents_count ?? data.raw_documents_count);
+      if (kpiChunks && data.total_chunks_count !== undefined) {
+        kpiChunks.textContent = String(data.total_chunks_count);
+      }
     } catch (err) {
       sideText.textContent = "Backend unreachable";
       kpiStatus.textContent = "Offline";
@@ -233,4 +388,5 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   checkHealth();
+  loadDocuments();
 });
