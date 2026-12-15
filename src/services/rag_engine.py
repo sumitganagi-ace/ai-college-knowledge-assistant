@@ -217,10 +217,10 @@ class HybridVectorStore:
                 score += idf * ((tf * (k1 + 1.0)) / denom)
             raw_scores.append(score)
 
-        max_score = max(raw_scores) if raw_scores else 0.0
-        if max_score <= 0.0:
-            return [0.0 for _ in raw_scores]
-        return [s / max_score for s in raw_scores]
+        if not raw_scores:
+            return []
+        # Bounded saturation avoids inflating a single incidental keyword match to 1.0
+        return [s / (s + 1.8) if s > 0.0 else 0.0 for s in raw_scores]
 
     def search(
         self,

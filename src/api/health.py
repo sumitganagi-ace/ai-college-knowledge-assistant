@@ -40,7 +40,7 @@ async def health_check() -> HealthResponse:
         app_name=settings.app_name,
         version=settings.app_version,
         environment=settings.app_env,
-        phase=3,
+        phase=4,
         timestamp=datetime.now(timezone.utc).isoformat(),
         raw_documents_count=raw_count,
         indexed_documents_count=summary.total_documents,

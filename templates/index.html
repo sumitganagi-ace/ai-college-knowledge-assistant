@@ -54,7 +54,7 @@
           <div class="phase-card-row">
             <span class="status-dot" id="sidebarHealthDot"></span>
             <span class="phase-label">System Status</span>
-            <span class="phase-badge" id="sidebarPhaseBadge">Phase 3</span>
+            <span class="phase-badge" id="sidebarPhaseBadge">Phase 4</span>
           </div>
           <p class="phase-caption" id="sidebarHealthText">Checking FastAPI backend...</p>
         </div>
@@ -166,7 +166,7 @@
               <div class="welcome-banner">
                 <div class="welcome-badge">
                   <i data-lucide="shield-check"></i>
-                  <span>Grounded Hybrid RAG · Phase 3</span>
+                  <span>Grounded Hybrid RAG · Phase 4</span>
                 </div>
                 <h2>Welcome to {{ app_name }}</h2>
                 <p>
@@ -327,38 +327,85 @@
 
         <!-- View 3: Academic Calculators & Tools -->
         <section class="view-panel" id="view-tools">
-          <div class="tools-grid">
-            <article class="panel-card">
-              <div class="panel-header">
-                <div>
-                  <h2>SGPA / CGPA Calculator</h2>
-                  <p>Credit-weighted 10-point CBCS GPA &amp; percentage conversion.</p>
+          <div class="tools-layout">
+            <div class="tools-grid-2">
+              <!-- SGPA & CGPA Calculator -->
+              <article class="panel-card">
+                <div class="panel-header">
+                  <div>
+                    <h2>SGPA &amp; CGPA Calculator</h2>
+                    <p>10-point CBCS credit-weighted GPA &amp; dual percentage conversion.</p>
+                  </div>
+                  <div class="tool-tabs">
+                    <button class="tool-tab active" type="button" data-gpa-tab="sgpa">SGPA</button>
+                    <button class="tool-tab" type="button" data-gpa-tab="cgpa">CGPA</button>
+                  </div>
                 </div>
-                <span class="phase-tag">Phase 4</span>
-              </div>
-              <p class="muted-copy">Configure course credits and letter grades (O, A+, A, B+, B, C, P, F) to compute exact SGPA and equivalent percentage.</p>
-            </article>
 
-            <article class="panel-card">
-              <div class="panel-header">
-                <div>
-                  <h2>Attendance Eligibility Tracker</h2>
-                  <p>75% mandatory &amp; 85% distinction threshold planner.</p>
+                <!-- SGPA Mode -->
+                <div id="sgpaPanel">
+                  <div class="calc-rows" id="sgpaRows"></div>
+                  <div class="calc-actions">
+                    <button class="btn-outline" type="button" id="addCourseRowBtn">+ Add Course</button>
+                    <button class="btn-primary" type="button" id="calcSgpaBtn">Calculate SGPA</button>
+                  </div>
+                  <div class="calc-result-box" id="sgpaResultBox"></div>
                 </div>
-                <span class="phase-tag">Phase 4</span>
-              </div>
-              <p class="muted-copy">Calculate how many consecutive classes you must attend—or can safely miss—without dropping below institutional thresholds.</p>
-            </article>
 
+                <!-- CGPA Mode -->
+                <div id="cgpaPanel" style="display: none;">
+                  <div class="calc-rows" id="cgpaRows"></div>
+                  <div class="calc-actions">
+                    <button class="btn-outline" type="button" id="addSemesterRowBtn">+ Add Semester</button>
+                    <button class="btn-primary" type="button" id="calcCgpaBtn">Calculate CGPA</button>
+                  </div>
+                  <div class="calc-result-box" id="cgpaResultBox"></div>
+                </div>
+              </article>
+
+              <!-- Attendance Eligibility Tracker -->
+              <article class="panel-card">
+                <div class="panel-header">
+                  <div>
+                    <h2>Attendance Eligibility Tracker</h2>
+                    <p>75% SEE mandatory &amp; 85% distinction threshold planner.</p>
+                  </div>
+                  <span class="phase-tag">75% / 85% Rules</span>
+                </div>
+
+                <form class="attendance-form" id="attendanceForm">
+                  <div class="attendance-inputs">
+                    <div class="form-field">
+                      <label for="attendedInput">Classes Attended</label>
+                      <input type="number" id="attendedInput" class="form-control" min="0" value="34" required />
+                    </div>
+                    <div class="form-field">
+                      <label for="totalClassesInput">Total Classes Conducted</label>
+                      <input type="number" id="totalClassesInput" class="form-control" min="1" value="48" required />
+                    </div>
+                  </div>
+                  <button class="btn-primary" type="submit">Evaluate Eligibility</button>
+                </form>
+
+                <div class="calc-result-box" id="attendanceResultBox"></div>
+              </article>
+            </div>
+
+            <!-- Exam & Academic Deadline Countdowns -->
             <article class="panel-card">
               <div class="panel-header">
                 <div>
-                  <h2>Exam &amp; Deadline Countdowns</h2>
-                  <p>Structured cards extracted from academic schedules.</p>
+                  <h2>Exam &amp; Academic Deadline Countdowns</h2>
+                  <p>Live schedule milestones parsed from <code>exam_schedule_2026.md</code>.</p>
                 </div>
-                <span class="phase-tag">Phase 4</span>
+                <button class="btn-outline" type="button" id="refreshCountdownsBtn">
+                  <i data-lucide="refresh-cw"></i>
+                  <span>Refresh</span>
+                </button>
               </div>
-              <p class="muted-copy">Track upcoming mid-terms, lab submissions, and end-semester exam dates filtered by your department and semester.</p>
+              <div class="countdown-grid" id="countdownGrid">
+                <p class="muted-copy">Loading schedule countdowns...</p>
+              </div>
             </article>
           </div>
         </section>
@@ -369,14 +416,52 @@
             <div class="panel-header">
               <div>
                 <h2>Analytics &amp; Retrieval Audit Logs</h2>
-                <p>Live telemetry for document coverage, query latency, and citation confidence scores.</p>
+                <p>Live telemetry for document coverage, retrieval confidence, and guardrail triggers.</p>
               </div>
-              <span class="phase-tag">Phase 4</span>
+              <button class="btn-outline" type="button" id="refreshAnalyticsBtn">
+                <i data-lucide="refresh-cw"></i>
+                <span>Refresh Telemetry</span>
+              </button>
             </div>
-            <div class="empty-state">
-              <i data-lucide="bar-chart-2"></i>
-              <h3>Telemetry Ready</h3>
-              <p>Once RAG retrieval is active in Phases 3–4, query volume, confidence scores, and unanswered-query guardrails will stream here.</p>
+
+            <div class="analytics-kpis">
+              <div class="mini-stat">
+                <span class="mini-stat-label">Total Queries</span>
+                <strong id="statTotalQueries">0</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">Grounded Answers</span>
+                <strong id="statGroundedQueries">0</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">Avg Confidence</span>
+                <strong id="statAvgConfidence">0%</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">Guardrail Triggers</span>
+                <strong id="statGuardrailTriggers">0</strong>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Time (UTC)</th>
+                    <th>Question</th>
+                    <th>Scope</th>
+                    <th>Status</th>
+                    <th>Confidence</th>
+                    <th>Top Source</th>
+                    <th>Latency</th>
+                  </tr>
+                </thead>
+                <tbody id="analyticsLogsBody">
+                  <tr>
+                    <td colspan="7">No queries logged yet. Ask a question in Chat Assistant to generate telemetry.</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </section>

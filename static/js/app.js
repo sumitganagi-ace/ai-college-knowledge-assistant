@@ -254,6 +254,7 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("drawerSemTag").textContent = `Sem: ${topCit.semester}`;
         document.getElementById("drawerSnippet").textContent = topCit.snippet;
       }
+      await loadAnalytics();
     } catch (err) {
       appendRagMessage({
         role: "assistant",
@@ -388,6 +389,7 @@ document.addEventListener("DOMContentLoaded", () => {
       uploadFileLabel.textContent = "Choose PDF, TXT, or Markdown file...";
       await loadDocuments();
       await checkHealth();
+      await loadAnalytics();
     } catch (err) {
       uploadStatus.className = "upload-status error";
       uploadStatus.textContent = `Upload failed: ${err.message}`;
@@ -405,6 +407,7 @@ document.addEventListener("DOMContentLoaded", () => {
       uploadStatus.textContent = `Re-indexed ${payload.indexed_count} file(s). Total chunks: ${payload.total_chunks}.`;
       await loadDocuments();
       await checkHealth();
+      await loadAnalytics();
     } catch (err) {
       uploadStatus.className = "upload-status error";
       uploadStatus.textContent = `Re-index failed: ${err.message}`;
@@ -437,6 +440,273 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
+  // Academic Calculators & Tools (Phase 4)
+  const sgpaRows = document.getElementById("sgpaRows");
+  const cgpaRows = document.getElementById("cgpaRows");
+  const sgpaResultBox = document.getElementById("sgpaResultBox");
+  const cgpaResultBox = document.getElementById("cgpaResultBox");
+  const attendanceForm = document.getElementById("attendanceForm");
+  const attendanceResultBox = document.getElementById("attendanceResultBox");
+  const countdownGrid = document.getElementById("countdownGrid");
+
+  const GRADE_OPTIONS = ["O", "A+", "A", "B+", "B", "C", "P", "F"];
+
+  const addCourseRow = (name = "Machine Learning", credits = 4, grade = "A+") => {
+    if (!sgpaRows) return;
+    const row = document.createElement("div");
+    row.className = "calc-row";
+    row.innerHTML = `
+      <input type="text" class="form-control course-name" value="${escapeHtml(name)}" placeholder="Course title" />
+      <input type="number" class="form-control course-credits" value="${credits}" min="0.5" max="20" step="0.5" />
+      <select class="form-control course-grade">
+        ${GRADE_OPTIONS.map((g) => `<option value="${g}" ${g === grade ? "selected" : ""}>${g}</option>`).join("")}
+      </select>
+      <button type="button" class="icon-btn remove-row-btn" title="Remove row" aria-label="Remove row">×</button>
+    `;
+    row.querySelector(".remove-row-btn").addEventListener("click", () => {
+      if (sgpaRows.children.length > 1) row.remove();
+    });
+    sgpaRows.appendChild(row);
+  };
+
+  const addSemesterRow = (sem = 1, credits = 22, sgpa = 8.6) => {
+    if (!cgpaRows) return;
+    const row = document.createElement("div");
+    row.className = "calc-row";
+    row.innerHTML = `
+      <input type="number" class="form-control sem-num" value="${sem}" min="1" max="10" placeholder="Semester" />
+      <input type="number" class="form-control sem-credits" value="${credits}" min="1" max="60" step="0.5" placeholder="Credits" />
+      <input type="number" class="form-control sem-sgpa" value="${sgpa}" min="0" max="10" step="0.01" placeholder="SGPA" />
+      <button type="button" class="icon-btn remove-row-btn" title="Remove row" aria-label="Remove row">×</button>
+    `;
+    row.querySelector(".remove-row-btn").addEventListener("click", () => {
+      if (cgpaRows.children.length > 1) row.remove();
+    });
+    cgpaRows.appendChild(row);
+  };
+
+  if (sgpaRows) {
+    addCourseRow("22AM501 Machine Learning", 4, "O");
+    addCourseRow("22AM502 Deep Learning", 4, "A+");
+    addCourseRow("22AM503 NLP & Transformers", 3, "A");
+    addCourseRow("22AM507 ML/DL Lab", 2, "O");
+  }
+  if (cgpaRows) {
+    addSemesterRow(1, 20, 8.45);
+    addSemesterRow(2, 20, 8.80);
+    addSemesterRow(3, 22, 9.05);
+    addSemesterRow(4, 22, 8.95);
+  }
+
+  document.querySelectorAll("[data-gpa-tab]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll("[data-gpa-tab]").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      const mode = tab.dataset.gpaTab;
+      document.getElementById("sgpaPanel").style.display = mode === "sgpa" ? "block" : "none";
+      document.getElementById("cgpaPanel").style.display = mode === "cgpa" ? "block" : "none";
+    });
+  });
+
+  document.getElementById("addCourseRowBtn")?.addEventListener("click", () => addCourseRow("New Course", 3, "A"));
+  document.getElementById("addSemesterRowBtn")?.addEventListener("click", () => addSemesterRow(cgpaRows.children.length + 1, 22, 8.5));
+
+  const computeSgpa = async () => {
+    if (!sgpaRows || !sgpaResultBox) return;
+    const courses = Array.from(sgpaRows.querySelectorAll(".calc-row")).map((row) => ({
+      course_name: row.querySelector(".course-name").value.trim() || "Course",
+      credits: Number(row.querySelector(".course-credits").value) || 1,
+      grade: row.querySelector(".course-grade").value,
+    }));
+    const res = await fetch("/api/tools/sgpa", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ courses }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      sgpaResultBox.textContent = data.detail || "Invalid SGPA input.";
+      return;
+    }
+    sgpaResultBox.innerHTML = `
+      <div class="result-grid">
+        <div class="result-stat"><span>Computed SGPA</span><strong>${data.sgpa.toFixed(2)} / 10</strong></div>
+        <div class="result-stat"><span>Credits (Earned / Total)</span><strong>${data.earned_credits} / ${data.total_credits}</strong></div>
+        <div class="result-stat"><span>% ((SGPA - 0.75) × 10)</span><strong>${data.percentage_deducted.toFixed(2)}%</strong></div>
+        <div class="result-stat"><span>% (SGPA × 9.5)</span><strong>${data.percentage_factor.toFixed(2)}%</strong></div>
+      </div>
+    `;
+  };
+
+  const computeCgpa = async () => {
+    if (!cgpaRows || !cgpaResultBox) return;
+    const semesters = Array.from(cgpaRows.querySelectorAll(".calc-row")).map((row) => ({
+      semester: Number(row.querySelector(".sem-num").value) || 1,
+      credits: Number(row.querySelector(".sem-credits").value) || 1,
+      sgpa: Number(row.querySelector(".sem-sgpa").value) || 0,
+    }));
+    const res = await fetch("/api/tools/cgpa", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ semesters }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      cgpaResultBox.textContent = data.detail || "Invalid CGPA input.";
+      return;
+    }
+    cgpaResultBox.innerHTML = `
+      <div class="result-grid">
+        <div class="result-stat"><span>Cumulative CGPA</span><strong>${data.cgpa.toFixed(2)} / 10</strong></div>
+        <div class="result-stat"><span>Total Credits</span><strong>${data.total_credits}</strong></div>
+        <div class="result-stat"><span>% ((CGPA - 0.75) × 10)</span><strong>${data.percentage_deducted.toFixed(2)}%</strong></div>
+        <div class="result-stat"><span>% (CGPA × 9.5)</span><strong>${data.percentage_factor.toFixed(2)}%</strong></div>
+      </div>
+    `;
+  };
+
+  document.getElementById("calcSgpaBtn")?.addEventListener("click", computeSgpa);
+  document.getElementById("calcCgpaBtn")?.addEventListener("click", computeCgpa);
+
+  const evaluateAttendanceUi = async () => {
+    if (!attendanceResultBox) return;
+    const attended = Number(document.getElementById("attendedInput")?.value ?? 0);
+    const total = Number(document.getElementById("totalClassesInput")?.value ?? 1);
+    const res = await fetch("/api/tools/attendance", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ attended_classes: attended, total_classes: total }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      attendanceResultBox.textContent = data.detail || "Invalid attendance values.";
+      return;
+    }
+    const barWidth = Math.min(100, Math.max(0, data.current_percentage));
+    attendanceResultBox.innerHTML = `
+      <div class="countdown-top">
+        <strong>${data.current_percentage.toFixed(2)}% Attendance</strong>
+        <span class="pill pill-ready">${escapeHtml(data.status)}</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill tone-${escapeHtml(data.status_tone)}" style="width: ${barWidth}%"></div>
+      </div>
+      <div class="result-grid">
+        <div class="result-stat">
+          <span>75% Mandatory Threshold</span>
+          <strong>${data.needed_for_75 > 0 ? `Attend ${data.needed_for_75} more` : `Can miss ${data.safe_bunks_75} classes`}</strong>
+        </div>
+        <div class="result-stat">
+          <span>85% Distinction Threshold</span>
+          <strong>${data.needed_for_85 > 0 ? `Attend ${data.needed_for_85} more` : `Can miss ${data.safe_bunks_85} classes`}</strong>
+        </div>
+      </div>
+    `;
+  };
+
+  attendanceForm?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    evaluateAttendanceUi();
+  });
+
+  const loadCountdowns = async () => {
+    if (!countdownGrid) return;
+    try {
+      const res = await fetch("/api/tools/countdowns");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const items = await res.json();
+      if (!items.length) {
+        countdownGrid.innerHTML = '<p class="muted-copy">No schedule items found in exam_schedule_2026.md.</p>';
+        return;
+      }
+      countdownGrid.innerHTML = items
+        .map((item) => {
+          const daysText =
+            item.days_remaining === 0
+              ? "Today"
+              : item.days_remaining > 0
+                ? `${item.days_remaining}d left`
+                : `${Math.abs(item.days_remaining)}d ago`;
+          const metaParts = [item.date, item.course_code, item.venue].filter(Boolean).join(" · ");
+          return `
+            <div class="countdown-card">
+              <div class="countdown-top">
+                <span class="meta-tag">${escapeHtml(item.category.toUpperCase())}</span>
+                <span class="countdown-days">${daysText}</span>
+              </div>
+              <div class="countdown-title">${escapeHtml(item.title)}</div>
+              <div class="countdown-meta">${escapeHtml(metaParts)}</div>
+            </div>
+          `;
+        })
+        .join("");
+    } catch (err) {
+      countdownGrid.innerHTML = '<p class="muted-copy">Failed to load exam countdowns.</p>';
+    }
+  };
+
+  document.getElementById("refreshCountdownsBtn")?.addEventListener("click", loadCountdowns);
+
+  // Live Analytics & Audit Logs (Phase 4)
+  const loadAnalytics = async () => {
+    try {
+      const res = await fetch("/api/analytics");
+      if (!res.ok) return;
+      const data = await res.json();
+
+      document.getElementById("kpiDocCount").textContent = String(data.total_documents);
+      document.getElementById("kpiChunkCount").textContent = String(data.total_chunks);
+      document.getElementById("kpiQueryCount").textContent = String(data.total_queries);
+      queryCount = data.total_queries;
+
+      const elTotal = document.getElementById("statTotalQueries");
+      if (elTotal) elTotal.textContent = String(data.total_queries);
+      const elGrounded = document.getElementById("statGroundedQueries");
+      if (elGrounded) elGrounded.textContent = String(data.grounded_queries);
+      const elConf = document.getElementById("statAvgConfidence");
+      if (elConf) elConf.textContent = `${Math.round(data.avg_confidence * 100)}%`;
+      const elGuard = document.getElementById("statGuardrailTriggers");
+      if (elGuard) elGuard.textContent = String(data.guardrail_triggers);
+
+      const logsBody = document.getElementById("analyticsLogsBody");
+      if (logsBody) {
+        if (!data.recent_logs.length) {
+          logsBody.innerHTML =
+            '<tr><td colspan="7">No queries logged yet. Ask a question in Chat Assistant to generate telemetry.</td></tr>';
+        } else {
+          logsBody.innerHTML = data.recent_logs
+            .map((log) => {
+              const timeStr = new Date(log.timestamp).toISOString().slice(11, 19);
+              const statusHtml = log.grounded
+                ? '<span class="pill pill-ready">Grounded</span>'
+                : '<span class="badge-unverified">Guardrail</span>';
+              return `
+                <tr>
+                  <td><code>${timeStr}</code></td>
+                  <td>${escapeHtml(log.question)}</td>
+                  <td>${escapeHtml(log.department_scope)} / ${escapeHtml(log.semester_scope)}</td>
+                  <td>${statusHtml}</td>
+                  <td>${Math.round(log.confidence * 100)}%</td>
+                  <td>${log.top_source ? `<code>${escapeHtml(log.top_source)}</code>` : "—"}</td>
+                  <td>${log.latency_ms} ms</td>
+                </tr>
+              `;
+            })
+            .join("");
+        }
+      }
+    } catch (err) {
+      // ignore transient boot error
+    }
+  };
+
+  document.getElementById("refreshAnalyticsBtn")?.addEventListener("click", loadAnalytics);
+
   checkHealth();
   loadDocuments();
+  computeSgpa();
+  computeCgpa();
+  evaluateAttendanceUi();
+  loadCountdowns();
+  loadAnalytics();
 });
