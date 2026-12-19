@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
@@ -80,7 +81,6 @@
 
     <!-- Main Content Area -->
     <div class="main-wrapper">
-      <!-- Top Header Bar -->
       <header class="top-header">
         <div class="header-left">
           <button class="icon-btn mobile-only" id="openSidebarBtn" aria-label="Open navigation">
@@ -175,9 +175,8 @@
         </article>
       </section>
 
-      <!-- Workspace Views -->
       <main class="workspace-content">
-        <!-- View 1: Chat Assistant -->
+        <!-- Chat Assistant -->
         <section class="view-panel active" id="view-chat">
           <div class="chat-card">
             <div class="chat-messages" id="chatMessages">
@@ -204,7 +203,6 @@
                 </div>
               </div>
 
-              <!-- Sample Grounded Assistant Message -->
               <div class="message assistant">
                 <div class="message-avatar">
                   <i data-lucide="bot"></i>
@@ -253,7 +251,7 @@
           </div>
         </section>
 
-        <!-- View 2: Knowledge Base Manager -->
+        <!-- Knowledge Base Manager -->
         <section class="view-panel" id="view-knowledge">
           <div class="panel-card">
             <div class="panel-header">
@@ -334,20 +332,17 @@
                   </tr>
                 </thead>
                 <tbody id="documentsTableBody">
-                  <tr>
-                    <td colspan="7">Loading indexed documents...</td>
-                  </tr>
+                  <tr><td colspan="7">Loading indexed documents...</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- View 3: Academic Calculators & Tools -->
+        <!-- Academic Calculators & Tools -->
         <section class="view-panel" id="view-tools">
           <div class="tools-layout">
             <div class="tools-grid-2">
-              <!-- SGPA & CGPA Calculator -->
               <article class="panel-card">
                 <div class="panel-header">
                   <div>
@@ -360,7 +355,6 @@
                   </div>
                 </div>
 
-                <!-- SGPA Mode -->
                 <div id="sgpaPanel">
                   <div class="calc-rows" id="sgpaRows"></div>
                   <div class="calc-actions">
@@ -370,7 +364,6 @@
                   <div class="calc-result-box" id="sgpaResultBox"></div>
                 </div>
 
-                <!-- CGPA Mode -->
                 <div id="cgpaPanel" style="display: none;">
                   <div class="calc-rows" id="cgpaRows"></div>
                   <div class="calc-actions">
@@ -381,7 +374,6 @@
                 </div>
               </article>
 
-              <!-- Attendance Eligibility Tracker -->
               <article class="panel-card">
                 <div class="panel-header">
                   <div>
@@ -409,7 +401,6 @@
               </article>
             </div>
 
-            <!-- Exam & Academic Deadline Countdowns -->
             <article class="panel-card">
               <div class="panel-header">
                 <div>
@@ -428,7 +419,7 @@
           </div>
         </section>
 
-        <!-- View 4: Analytics & Logs -->
+        <!-- Analytics & Logs -->
         <section class="view-panel" id="view-analytics">
           <div class="panel-card">
             <div class="panel-header">
@@ -443,22 +434,10 @@
             </div>
 
             <div class="analytics-kpis">
-              <div class="mini-stat">
-                <span class="mini-stat-label">Total Queries</span>
-                <strong id="statTotalQueries">0</strong>
-              </div>
-              <div class="mini-stat">
-                <span class="mini-stat-label">Grounded Answers</span>
-                <strong id="statGroundedQueries">0</strong>
-              </div>
-              <div class="mini-stat">
-                <span class="mini-stat-label">Avg Confidence</span>
-                <strong id="statAvgConfidence">0%</strong>
-              </div>
-              <div class="mini-stat">
-                <span class="mini-stat-label">Guardrail Triggers</span>
-                <strong id="statGuardrailTriggers">0</strong>
-              </div>
+              <div class="mini-stat"><span class="mini-stat-label">Total Queries</span><strong id="statTotalQueries">0</strong></div>
+              <div class="mini-stat"><span class="mini-stat-label">Grounded Answers</span><strong id="statGroundedQueries">0</strong></div>
+              <div class="mini-stat"><span class="mini-stat-label">Avg Confidence</span><strong id="statAvgConfidence">0%</strong></div>
+              <div class="mini-stat"><span class="mini-stat-label">Guardrail Triggers</span><strong id="statGuardrailTriggers">0</strong></div>
             </div>
 
             <div class="table-wrap">
@@ -475,9 +454,7 @@
                   </tr>
                 </thead>
                 <tbody id="analyticsLogsBody">
-                  <tr>
-                    <td colspan="7">No queries logged yet. Ask a question in Chat Assistant to generate telemetry.</td>
-                  </tr>
+                  <tr><td colspan="7">No queries logged yet. Ask a question in Chat Assistant to generate telemetry.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -509,6 +486,20 @@
             <span class="meta-tag" id="drawerDeptTag">GENERAL</span>
             <span class="meta-tag" id="drawerSemTag">Sem: All</span>
           </div>
+
+          <!-- Open original PDF at cited page -->
+          <a
+            id="drawerOpenPdfBtn"
+            class="btn-outline"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            hidden
+            style="display: none; margin-top: 14px; text-decoration: none;"
+          >
+            <i data-lucide="file-text"></i>
+            <span>Open Original PDF</span>
+          </a>
         </div>
 
         <div class="snippet-box">
